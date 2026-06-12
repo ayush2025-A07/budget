@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WanderBudget - Trip Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body class="light-mode">
+    <div class="app-container" id="app-content">
+        <nav class="navbar glass">
+            <div class="logo">
+                <i class="fa-solid fa-plane-departure"></i> WanderBudget
+            </div>
+            <div class="nav-controls">
+                <select id="trip-selector" class="glass-input">
+                    </select>
+                <button id="btn-new-trip" class="btn primary"><i class="fa-solid fa-plus"></i> New Trip</button>
+                <button id="btn-notepad" class="btn icon-btn" title="Open Notepad"><i class="fa-solid fa-note-sticky"></i></button>
+                <button id="btn-theme" class="btn icon-btn"><i class="fa-solid fa-moon"></i></button>
+            </div>
+        </nav>
+
+        <main class="dashboard" id="main-dashboard" style="display: none;">
+            <header class="trip-header glass">
+                <div>
+                    <h1 id="display-trip-name">Trip Name</h1>
+                    <p><i class="fa-solid fa-location-dot"></i> <span id="display-destination">Destination</span> | 
+                       <i class="fa-solid fa-calendar"></i> <span id="display-dates">Dates</span> | 
+                       <i class="fa-solid fa-users"></i> <span id="display-travelers">1</span> Travelers</p>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-export-pdf" class="btn secondary"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    <button id="btn-export-csv" class="btn secondary"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                    <button id="btn-edit-trip" class="btn warning"><i class="fa-solid fa-pen"></i></button>
+                    <button id="btn-delete-trip" class="btn danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </header>
+
+            <section class="stats-grid">
+                <div class="stat-card glass">
+                    <h3>Total Budget</h3>
+                    <p class="stat-value" id="stat-budget">$0.00</p>
+                </div>
+                <div class="stat-card glass">
+                    <h3>Total Spent</h3>
+                    <p class="stat-value" id="stat-spent">$0.00</p>
+                </div>
+                <div class="stat-card glass" id="card-remaining">
+                    <h3>Remaining</h3>
+                    <p class="stat-value" id="stat-remaining">$0.00</p>
+                    <div class="progress-bar-container">
+                        <div id="budget-progress" class="progress-bar"></div>
+                    </div>
+                </div>
+                <div class="stat-card glass">
+                    <h3>Cost Per Person</h3>
+                    <p class="stat-value" id="stat-cpp">$0.00</p>
+                </div>
+            </section>
+
+            <div class="content-split">
+                <aside class="analytics-section glass">
+                    <h2><i class="fa-solid fa-chart-pie"></i> Expenses by Category</h2>
+                    <canvas id="expenseChart"></canvas>
+                    <div class="predictions mt-2">
+                        <p><strong>Daily Avg:</strong> <span id="stat-daily-avg">$0.00</span></p>
+                        <p><strong>Status:</strong> <span id="stat-status-badge" class="badge">Safe</span></p>
+                    </div>
+                </aside>
+
+                <section class="expenses-section glass">
+                    <div class="expense-header">
+                        <h2><i class="fa-solid fa-receipt"></i> Expenses</h2>
+                        <button id="btn-add-expense" class="btn primary"><i class="fa-solid fa-plus"></i> Add Expense</button>
+                    </div>
+                    
+                    <div class="filters">
+                        <input type="text" id="search-expense" class="glass-input" placeholder="Search expenses...">
+                        <select id="filter-category" class="glass-input">
+                            <option value="All">All Categories</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Hotel">Hotel</option>
+                            <option value="Food">Food</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Activities">Activities</option>
+                            <option value="Emergency">Emergency</option>
+                        </select>
+                        <select id="sort-expense" class="glass-input">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="highest">Highest Amount</option>
+                            <option value="lowest">Lowest Amount</option>
+                        </select>
+                    </div>
+
+                    <div class="expense-list" id="expense-list">
+                        </div>
+                </section>
+            </div>
+        </main>
+
+        <div id="notepad-panel" class="notepad-panel glass">
+            <div class="notepad-header">
+                <h2><i class="fa-solid fa-note-sticky"></i> Trip Notes</h2>
+                <button id="btn-close-notepad" class="btn icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <textarea id="notepad-content" class="notepad-textarea" placeholder="Add your trip notes, reminders, and ideas here..."></textarea>
+            <div class="notepad-footer">
+                <small id="notepad-status" style="color: var(--text-muted);">Auto-saved</small>
+            </div>
+        </div>
+
+        <div id="empty-state" class="empty-state glass">
+            <h2>No Trips Found</h2>
+            <p>Create a new trip to start managing your budget!</p>
+            <button id="btn-empty-new-trip" class="btn primary mt-2"><i class="fa-solid fa-plus"></i> Create Trip</button>
+        </div>
+    </div>
+
+    <div id="trip-modal" class="modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2 id="trip-modal-title">Create New Trip</h2>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="trip-form">
+                <input type="hidden" id="trip-id">
+                <div class="form-group">
+                    <label>Trip Name</label>
+                    <input type="text" id="trip-name" required class="glass-input">
+                </div>
+                <div class="form-group">
+                    <label>Destination</label>
+                    <input type="text" id="trip-destination" required class="glass-input">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Start Date</label>
+                        <input type="date" id="trip-start" required class="glass-input">
+                    </div>
+                    <div class="form-group">
+                        <label>End Date</label>
+                        <input type="date" id="trip-end" required class="glass-input">
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Total Budget ($)</label>
+                        <input type="number" id="trip-budget" min="1" step="0.01" required class="glass-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Travelers</label>
+                        <input type="number" id="trip-travelers" min="1" required class="glass-input">
+                    </div>
+                </div>
+                <button type="submit" class="btn primary full-width">Save Trip</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="expense-modal" class="modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2 id="expense-modal-title">Add Expense</h2>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="expense-form">
+                <input type="hidden" id="expense-id">
+                <div class="form-group">
+                    <label>Expense Name</label>
+                    <input type="text" id="exp-name" required class="glass-input">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Amount ($)</label>
+                        <input type="number" id="exp-amount" min="0.01" step="0.01" required class="glass-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="exp-category" required class="glass-input">
+                            <option value="Transport">Transport</option>
+                            <option value="Hotel">Hotel</option>
+                            <option value="Food">Food</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Activities">Activities</option>
+                            <option value="Emergency">Emergency</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="exp-date" required class="glass-input">
+                </div>
+                <div class="form-group">
+                    <label>Notes (Optional)</label>
+                    <textarea id="exp-notes" rows="2" class="glass-input"></textarea>
+                </div>
+                <button type="submit" class="btn primary full-width">Save Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
